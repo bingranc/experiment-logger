@@ -1,0 +1,2700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment Logger</title>
+    <!-- Versions are pinned to a major. An unpinned CDN URL silently follows
+         "latest" and can break the page when a new major ships. -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@8/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+        .tab-button {
+            flex-shrink: 0;
+            padding: 16px;
+            border: none;
+            background: #f5f5f5;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s;
+            color: #666;
+            white-space: nowrap;
+        }
+        .tab-button.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-bottom: -2px;
+        }
+        .content {
+            padding: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.9em;
+        }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .alert-success {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+        .alert-error {
+            background: #ffe0e0;
+            color: #c1121f;
+        }
+        .card {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .card-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+        .badge-multi {
+            background: #c3fae8;
+            color: #0f5132;
+        }
+        .badge-required {
+            background: #ffe0e0;
+            color: #c1121f;
+        }
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .field-config-section {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .multi-value-info {
+            background: #c3fae8;
+            border: 1px solid #69db7c;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #0f5132;
+            font-size: 0.95em;
+        }
+        .group-summary {
+            background: #e7f0ff;
+            border: 2px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.open {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        /* Hide the native number-input spinner (step up/down arrows) */
+        .no-spinner::-webkit-outer-spin-button,
+        .no-spinner::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .no-spinner {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        .fraction-legend {
+            background: #eef2ff;
+            border-left: 4px solid #667eea;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 0.9em;
+        }
+        .nested-form {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function ExperimentLoggerWithGroups() {
+            const [activeTab, setActiveTab] = useState('log');
+            const [templates, setTemplates] = useState([]);
+            const [experiments, setExperiments] = useState([]);
+            const [alert, setAlert] = useState(null);
+            const [storageReady, setStorageReady] = useState(false);
+
+            // Template editing
+            const [editingTemplate, setEditingTemplate] = useState(null);
+            const [templateForm, setTemplateForm] = useState({ name: '', fields: [] });
+            const [showTemplateModal, setShowTemplateModal] = useState(false);
+
+            // Experiment logging
+            const [selectedTemplate, setSelectedTemplate] = useState(null);
+            const [experimentData, setExperimentData] = useState({});
+            const [customFields, setCustomFields] = useState([]);
+            const [useCustom, setUseCustom] = useState(false);
+            const [additionalFields, setAdditionalFields] = useState([]);
+            const [groupCount, setGroupCount] = useState(1);
+            const [selectedExperimentIds, setSelectedExperimentIds] = useState(new Set());
+            const [editingExpId, setEditingExpId] = useState(null);
+            const [editingExpLabel, setEditingExpLabel] = useState('');
+            const [viewingExp, setViewingExp] = useState(null);
+            const [editingExperiment, setEditingExperiment] = useState(null);
+            const BLANK_NEW_FIELD = {
+                label: '', name: '', type: 'text', options: '',
+                min: '', max: '', required: false, placeholder: ''
+            };
+            const [newFieldDraft, setNewFieldDraft] = useState(BLANK_NEW_FIELD);
+            const [showAddField, setShowAddField] = useState(false);
+            const [sampleGeneratorExp, setSampleGeneratorExp] = useState(null);
+            const [sampleGroupConfigs, setSampleGroupConfigs] = useState({});
+            const [newDayInput, setNewDayInput] = useState({});
+            const [samplingSchemeUniform, setSamplingSchemeUniform] = useState(null);
+            const [groupsNeedingSeparateConfig, setGroupsNeedingSeparateConfig] = useState(new Set());
+            const [proceedToConfig, setProceedToConfig] = useState(false);
+            const [bulkOesDilution, setBulkOesDilution] = useState('');
+            // Volumes are global (not per-group) so they apply no matter which
+            // group config is in use. Previously they lived on sampleGroupConfigs[0],
+            // which meant they were lost for 'default' and per-group configs.
+            const [bulkVolumeFraction0, setBulkVolumeFraction0] = useState('');
+            const [bulkVolumeFraction1, setBulkVolumeFraction1] = useState('');
+
+            // ---- Editing a logged experiment -------------------------------
+            // editingExperiment holds a deep working copy; nothing is written
+            // back to `experiments` until Save is pressed.
+            const openExperimentEditor = (exp) => {
+                setViewingExp(null);
+                setEditingExperiment(JSON.parse(JSON.stringify(exp)));
+                setNewFieldDraft(BLANK_NEW_FIELD);
+                setShowAddField(false);
+            };
+
+            // Turn a human label into a safe, unique column name
+            const makeFieldName = (label, existingNames) => {
+                let base = String(label).trim().toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '_')
+                    .replace(/^_+|_+$/g, '');
+                if (!base) base = 'field';
+                if (/^[0-9]/.test(base)) base = 'f_' + base;
+                let name = base, n = 2;
+                while (existingNames.includes(name)) name = `${base}_${n++}`;
+                return name;
+            };
+
+            // Append a brand-new field to the experiment being edited.
+            // Every existing group gets the column, initialised blank.
+            const addFieldToEditingExperiment = () => {
+                if (!editingExperiment) return;
+
+                const label = newFieldDraft.label.trim();
+                if (!label) {
+                    showAlert('Give the new field a label', 'error');
+                    return;
+                }
+
+                const existingNames = editingExperiment.fields.map(f => f.name);
+                const existingLabels = editingExperiment.fields.map(f => (f.label || '').trim().toLowerCase());
+                if (existingLabels.includes(label.toLowerCase())) {
+                    showAlert(`A field labelled "${label}" already exists`, 'error');
+                    return;
+                }
+
+                const typed = newFieldDraft.name.trim();
+                const name = typed
+                    ? makeFieldName(typed, existingNames)
+                    : makeFieldName(label, existingNames);
+
+                if (newFieldDraft.type === 'select' && !newFieldDraft.options.trim()) {
+                    showAlert('Add at least one dropdown option (one per line)', 'error');
+                    return;
+                }
+
+                const maxOrder = editingExperiment.fields
+                    .reduce((m, f) => Math.max(m, Number(f.order) || 0), 0);
+
+                const field = {
+                    id: Date.now(),
+                    name,
+                    label,
+                    type: newFieldDraft.type,
+                    required: newFieldDraft.required,
+                    placeholder: newFieldDraft.placeholder || '',
+                    options: newFieldDraft.options,
+                    min: newFieldDraft.min,
+                    max: newFieldDraft.max,
+                    order: maxOrder + 1,
+                    addedLater: true
+                };
+
+                setEditingExperiment(prev => ({
+                    ...prev,
+                    fields: [...prev.fields, field],
+                    groupData: prev.groupData.map(row => ({ ...row, [name]: '' }))
+                }));
+
+                setNewFieldDraft(BLANK_NEW_FIELD);
+                setShowAddField(false);
+                showAlert(`Field "${label}" added as column "${name}"`);
+            };
+
+            // Remove a field and its data from every group
+            const removeFieldFromEditingExperiment = (fieldName, fieldLabel) => {
+                if (!confirm(`Remove "${fieldLabel}" and its values from every group?`)) return;
+                setEditingExperiment(prev => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        fields: prev.fields.filter(f => f.name !== fieldName),
+                        groupData: prev.groupData.map(row => {
+                            const next = { ...row };
+                            delete next[fieldName];
+                            return next;
+                        })
+                    };
+                });
+            };
+
+            const updateEditingCell = (groupIdx, fieldName, value) => {
+                setEditingExperiment(prev => {
+                    if (!prev) return prev;
+                    const next = { ...prev, groupData: prev.groupData.map(r => ({ ...r })) };
+                    next.groupData[groupIdx][fieldName] = value;
+                    return next;
+                });
+            };
+
+            const addEditingGroup = () => {
+                setEditingExperiment(prev => {
+                    if (!prev) return prev;
+                    const blank = {};
+                    prev.fields.forEach(f => { blank[f.name] = ''; });
+                    const groupData = [...prev.groupData.map(r => ({ ...r })), blank];
+                    return { ...prev, groupData, groupCount: groupData.length };
+                });
+            };
+
+            const removeEditingGroup = (groupIdx) => {
+                setEditingExperiment(prev => {
+                    if (!prev || prev.groupData.length <= 1) return prev;
+                    const groupData = prev.groupData.filter((_, i) => i !== groupIdx);
+                    return { ...prev, groupData, groupCount: groupData.length };
+                });
+            };
+
+            const saveEditedExperiment = () => {
+                const edited = editingExperiment;
+                if (!edited) return;
+
+                // Re-derive the label if a field is flagged as the experiment name
+                const labelField = edited.fields.find(f => f.isExperimentLabel);
+                const derivedLabel = labelField ? edited.groupData[0]?.[labelField.name] : null;
+
+                // Validate numeric fields and required fields across every group
+                for (let g = 0; g < edited.groupData.length; g++) {
+                    for (const field of edited.fields) {
+                        const value = edited.groupData[g][field.name];
+                        if (field.required && (value === '' || value == null)) {
+                            showAlert(`Group ${g + 1}: ${field.label || field.name} is required`, 'error');
+                            return;
+                        }
+                        if (value !== '' && value != null && field.type === 'number') {
+                            const num = parseFloat(value);
+                            if (isNaN(num)) {
+                                showAlert(`Group ${g + 1}: ${field.label || field.name} must be a number`, 'error');
+                                return;
+                            }
+                            if (field.min !== undefined && field.min !== '' && num < parseFloat(field.min)) {
+                                showAlert(`Group ${g + 1}: ${field.label || field.name} must be at least ${field.min}`, 'error');
+                                return;
+                            }
+                            if (field.max !== undefined && field.max !== '' && num > parseFloat(field.max)) {
+                                showAlert(`Group ${g + 1}: ${field.label || field.name} cannot exceed ${field.max}`, 'error');
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                const updated = {
+                    ...edited,
+                    label: derivedLabel || edited.label || null,
+                    groupCount: edited.groupData.length,
+                    updatedAt: new Date().toISOString()
+                };
+
+                setExperiments(experiments.map(e => e.id === updated.id ? updated : e));
+
+                // If this experiment is loaded in the sample generator, refresh it
+                if (sampleGeneratorExp && sampleGeneratorExp.id === updated.id) {
+                    setSampleGeneratorExp(updated);
+                }
+
+                setEditingExperiment(null);
+                showAlert('Experiment updated');
+            };
+
+            // Renders the right input type for a field inside the editor
+            const getEditorInput = (field, groupIdx, value) => {
+                const common = {
+                    value: value == null ? '' : value,
+                    onChange: (e) => updateEditingCell(groupIdx, field.name, e.target.value),
+                    placeholder: field.placeholder || field.label || ''
+                };
+                if (field.type === 'textarea') return <textarea {...common} />;
+                if (field.type === 'select') {
+                    const options = (field.options || '').split('\n').map(o => o.trim()).filter(o => o);
+                    return (
+                        <select {...common}>
+                            <option value="">Select an option...</option>
+                            {options.map((opt, i) => <option key={i} value={opt}>{opt}</option>)}
+                        </select>
+                    );
+                }
+                if (field.type === 'checkbox') {
+                    return (
+                        <input
+                            type="checkbox"
+                            checked={String(value) === 'true'}
+                            onChange={(e) => updateEditingCell(groupIdx, field.name, e.target.checked ? 'true' : 'false')}
+                            style={{ width: 'auto' }}
+                        />
+                    );
+                }
+                if (field.type === 'number') {
+                    return <input type="number" className="no-spinner" onWheel={(e) => e.target.blur()} {...common} />;
+                }
+                if (field.type === 'date') return <input type="date" {...common} />;
+                return <input type="text" {...common} />;
+            };
+
+            // Reset the whole sample-generator wizard back to step 1
+            const resetSampleGenerator = () => {
+                setSampleGeneratorExp(null);
+                setSampleGroupConfigs({});
+                setNewDayInput({});
+                setSamplingSchemeUniform(null);
+                setGroupsNeedingSeparateConfig(new Set());
+                setProceedToConfig(false);
+                setBulkOesDilution('');
+                setBulkVolumeFraction0('');
+                setBulkVolumeFraction1('');
+            };
+
+            // Find how many replicates an experiment records.
+            // Tolerant of naming: replication_number, replicationNumber,
+            // "Replication Number", replicates, etc. Checks name then label.
+            const getReplicateCount = (exp, groupIdx) => {
+                if (!exp || !Array.isArray(exp.fields)) return null;
+                const normalize = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+                const field = exp.fields.find(f => {
+                    const n = normalize(f.name);
+                    const l = normalize(f.label);
+                    return n.includes('replic') || l.includes('replic');
+                });
+                if (!field) return null;
+                const raw = exp.groupData?.[groupIdx]?.[field.name];
+                const parsed = parseInt(raw, 10);
+                return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+            };
+
+            // ---- Persistence -------------------------------------------------
+            // Keys are namespaced+versioned. localStorage is shared across the
+            // whole origin (all pages on your github.io site), so generic keys
+            // like "experiments" can collide with data written by an older
+            // version of this app and crash on load.
+            const STORAGE_EXPERIMENTS = 'expLogger.v2.experiments';
+            const STORAGE_TEMPLATES   = 'expLogger.v2.templates';
+
+            // Only keep records that match the current shape. A malformed or
+            // legacy record is dropped rather than allowed to blank the page.
+            const isValidExperiment = (e) =>
+                e && typeof e === 'object' &&
+                Array.isArray(e.fields) &&
+                Array.isArray(e.groupData) &&
+                e.groupData.every(r => r && typeof r === 'object');
+
+            const isValidTemplate = (t) =>
+                t && typeof t === 'object' && Array.isArray(t.fields);
+
+            const safeLoad = (key, validator) => {
+                let raw;
+                try {
+                    raw = localStorage.getItem(key);
+                } catch (err) {
+                    // Private mode / storage disabled
+                    return { items: [], dropped: 0, blocked: true };
+                }
+                if (!raw) return { items: [], dropped: 0 };
+                let parsed;
+                try {
+                    parsed = JSON.parse(raw);
+                } catch (err) {
+                    return { items: [], dropped: 0, corrupt: true };
+                }
+                if (!Array.isArray(parsed)) return { items: [], dropped: 0, corrupt: true };
+                const items = parsed.filter(validator);
+                return { items, dropped: parsed.length - items.length };
+            };
+
+            // Load once on mount
+            useEffect(() => {
+                const t = safeLoad(STORAGE_TEMPLATES, isValidTemplate);
+                const e = safeLoad(STORAGE_EXPERIMENTS, isValidExperiment);
+                setTemplates(t.items);
+                setExperiments(e.items);
+                setStorageReady(true);
+
+                if (t.blocked || e.blocked) {
+                    setAlert({ type: 'error', message: 'Browser storage is unavailable — your work will not be saved. Export to CSV before closing.' });
+                } else if (t.corrupt || e.corrupt) {
+                    setAlert({ type: 'error', message: 'Saved data could not be read and was reset. Previous entries are unavailable.' });
+                } else if (t.dropped || e.dropped) {
+                    setAlert({ type: 'error', message: `Skipped ${t.dropped + e.dropped} incompatible saved record(s) from an older version.` });
+                }
+            }, []);
+
+            // Persist. Guarded so a full/blocked quota warns instead of throwing.
+            const safeSave = (key, value) => {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                } catch (err) {
+                    setAlert({ type: 'error', message: 'Could not save to browser storage (it may be full). Export to CSV to avoid losing work.' });
+                }
+            };
+
+            // storageReady prevents the first render (state = []) from
+            // overwriting saved data before the load effect has run.
+            useEffect(() => {
+                if (storageReady) safeSave(STORAGE_TEMPLATES, templates);
+            }, [templates, storageReady]);
+
+            useEffect(() => {
+                if (storageReady) safeSave(STORAGE_EXPERIMENTS, experiments);
+            }, [experiments, storageReady]);
+
+            const showAlert = (message, type = 'success') => {
+                setAlert({ message, type });
+                setTimeout(() => setAlert(null), 3000);
+            };
+
+            // Parse comma-separated values
+            const parseMultiValues = (value) => {
+                if (!value) return [];
+                return value.split(',').map(v => v.trim()).filter(v => v);
+            };
+
+            // Validate multi-value fields
+            const validateGroupCount = (fieldsToUse) => {
+                const multiValueFields = fieldsToUse.filter(f => f.multiValue);
+                const singleValueFields = fieldsToUse.filter(f => !f.multiValue);
+
+                let detectedGroupCount = null;
+
+                for (let field of multiValueFields) {
+                    const value = experimentData[field.name] || '';
+                    const values = parseMultiValues(value);
+
+                    if (values.length > 1) {
+                        if (detectedGroupCount === null) {
+                            detectedGroupCount = values.length;
+                        } else if (detectedGroupCount !== values.length) {
+                            showAlert(`All multi-value fields must have the same number of values (${detectedGroupCount}). Field "${field.label}" has ${values.length}.`, 'error');
+                            return null;
+                        }
+                    }
+                }
+
+                return detectedGroupCount || 1;
+            };
+
+            // TEMPLATE MANAGEMENT
+            const startNewTemplate = () => {
+                setEditingTemplate(null);
+                setTemplateForm({ name: '', fields: [] });
+                setShowTemplateModal(true);
+            };
+
+            const editTemplate = (template) => {
+                setEditingTemplate(template.id);
+                setTemplateForm({ ...template });
+                setShowTemplateModal(true);
+            };
+
+            const addFieldToTemplate = () => {
+                setTemplateForm(prev => ({
+                    ...prev,
+                    fields: [...prev.fields, {
+                        id: Date.now(),
+                        name: '',
+                        label: '',
+                        type: 'text',
+                        required: false,
+                        options: '',
+                        placeholder: 'Enter your response',
+                        multiValue: false,
+                        order: prev.fields.length + 1,
+                        isExperimentLabel: false
+                    }]
+                }));
+            };
+
+            const updateTemplateField = (fieldId, key, value) => {
+                setTemplateForm(prev => ({
+                    ...prev,
+                    fields: prev.fields.map(f => f.id === fieldId ? { ...f, [key]: value } : f)
+                }));
+            };
+
+            const removeTemplateField = (fieldId) => {
+                setTemplateForm(prev => ({
+                    ...prev,
+                    fields: prev.fields.filter(f => f.id !== fieldId)
+                }));
+            };
+
+            const saveTemplate = () => {
+                if (!templateForm.name.trim()) {
+                    showAlert('Template name is required', 'error');
+                    return;
+                }
+                if (templateForm.fields.length === 0) {
+                    showAlert('Add at least one field', 'error');
+                    return;
+                }
+
+                if (editingTemplate) {
+                    setTemplates(templates.map(t => t.id === editingTemplate ? { ...templateForm, id: editingTemplate } : t));
+                    showAlert('Template updated!');
+                } else {
+                    setTemplates([...templates, { ...templateForm, id: Date.now() }]);
+                    showAlert('Template created!');
+                }
+
+                setShowTemplateModal(false);
+            };
+
+            const deleteTemplate = (id) => {
+                if (confirm('Delete this template?')) {
+                    setTemplates(templates.filter(t => t.id !== id));
+                    showAlert('Template deleted');
+                }
+            };
+
+            // EXPERIMENT LOGGING
+            const handleExperimentInputChange = (e) => {
+                const { name, value } = e.target;
+                setExperimentData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const validateExperimentData = (fieldsToUse) => {
+                for (let field of fieldsToUse.filter(f => !f.multiValue)) {
+                    const value = experimentData[field.name];
+
+                    if (field.required && !value) {
+                        showAlert(`${field.label} is required`, 'error');
+                        return false;
+                    }
+
+                    if (value && field.type === 'number') {
+                        const num = parseFloat(value);
+                        if (isNaN(num)) {
+                            showAlert(`${field.label} must be a number`, 'error');
+                            return false;
+                        }
+                        if (field.min && num < parseFloat(field.min)) {
+                            showAlert(`${field.label} must be at least ${field.min}`, 'error');
+                            return false;
+                        }
+                        if (field.max && num > parseFloat(field.max)) {
+                            showAlert(`${field.label} cannot exceed ${field.max}`, 'error');
+                            return false;
+                        }
+                    }
+                }
+
+                // Validate multi-value fields
+                for (let field of fieldsToUse.filter(f => f.multiValue)) {
+                    const value = experimentData[field.name];
+                    if (field.required && !value) {
+                        showAlert(`${field.label} is required`, 'error');
+                        return false;
+                    }
+                }
+
+                return true;
+            };
+
+            const submitExperiment = () => {
+                let fieldsToUse = [];
+
+                if (selectedTemplate) {
+                    fieldsToUse = [...selectedTemplate.fields, ...additionalFields];
+                } else {
+                    fieldsToUse = customFields;
+                }
+
+                if (!validateExperimentData(fieldsToUse)) return;
+
+                const detectedGroupCount = validateGroupCount(fieldsToUse);
+                if (detectedGroupCount === null) return;
+
+                // Expand data into group rows
+                const groupData = [];
+                for (let i = 0; i < detectedGroupCount; i++) {
+                    const row = {};
+                    fieldsToUse.forEach(field => {
+                        const value = experimentData[field.name] || '';
+                        if (field.multiValue) {
+                            const values = parseMultiValues(value);
+                            row[field.name] = values[i] || values[0] || value;
+                        } else {
+                            row[field.name] = value;
+                        }
+                    });
+                    groupData.push(row);
+                }
+
+                // Extract experiment label from field marked as isExperimentLabel
+                let experimentLabel = null;
+                const labelField = fieldsToUse.find(f => f.isExperimentLabel);
+                if (labelField) {
+                    experimentLabel = experimentData[labelField.name];
+                }
+
+                const newExperiment = {
+                    id: Date.now(),
+                    label: experimentLabel || null,
+                    templateName: selectedTemplate ? selectedTemplate.name : 'Custom',
+                    fields: fieldsToUse,
+                    groupCount: detectedGroupCount,
+                    groupData: groupData,
+                    createdAt: new Date().toISOString()
+                };
+
+                setExperiments([newExperiment, ...experiments]);
+                setExperimentData({});
+                setSelectedTemplate(null);
+                setCustomFields([]);
+                setAdditionalFields([]);
+                setUseCustom(false);
+                showAlert(`Experiment logged with ${detectedGroupCount} group(s)!`);
+                setActiveTab('view');
+            };
+
+            const exportToCSV = () => {
+                const selectedExps = selectedExperimentIds.size > 0
+                    ? experiments.filter(e => selectedExperimentIds.has(e.id))
+                    : experiments;
+
+                if (selectedExps.length === 0) {
+                    showAlert('No experiments to export. Select at least one.', 'error');
+                    return;
+                }
+
+                let csv = [];
+                selectedExps.forEach((exp, idx) => {
+                    if (idx === 0) {
+                        csv.push([...exp.fields.map(f => f.name), 'Logged'].join(','));
+                    }
+                    exp.groupData.forEach(row => {
+                        const values = exp.fields.map(field => csvEscape(row[field.name]));
+                        csv.push([
+                            ...values,
+                            exp.createdAt.split('T')[0]
+                        ].join(','));
+                    });
+                });
+
+                const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `experiments_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+                setSelectedExperimentIds(new Set());
+                showAlert('CSV exported!');
+            };
+
+            const deleteSelected = () => {
+                if (selectedExperimentIds.size === 0) {
+                    showAlert('No experiments selected to delete', 'error');
+                    return;
+                }
+
+                if (confirm(`Delete ${selectedExperimentIds.size} experiment(s)? This cannot be undone.`)) {
+                    setExperiments(experiments.filter(e => !selectedExperimentIds.has(e.id)));
+                    setSelectedExperimentIds(new Set());
+                    showAlert(`${selectedExperimentIds.size} experiment(s) deleted`);
+                }
+            };
+
+            // CSV-safe: quotes any value containing a comma, quote, or newline.
+            // Uses == null (not falsy) so numeric 0 survives.
+            const csvEscape = (value) => {
+                const s = value == null ? '' : String(value);
+                return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+            };
+
+            // Which config applies to a given group index
+            const getConfigForGroup = (groupIdx) => {
+                if (samplingSchemeUniform) return sampleGroupConfigs[0];
+                if (groupsNeedingSeparateConfig.has(groupIdx)) return sampleGroupConfigs[groupIdx];
+                return sampleGroupConfigs['default'];
+            };
+
+            const generateSampleSheet = () => {
+                if (!sampleGeneratorExp) {
+                    showAlert('No experiment selected', 'error');
+                    return;
+                }
+
+                const groupLabels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+                const expLabel = sampleGeneratorExp.label || sampleGeneratorExp.templateName;
+
+                // Volumes are global; string keys match the fraction strings parsed below.
+                const volumeMap = {};
+                if (bulkVolumeFraction0 !== '') volumeMap['0'] = bulkVolumeFraction0;
+                if (bulkVolumeFraction1 !== '') volumeMap['1'] = bulkVolumeFraction1;
+
+                // ---- Validate everything BEFORE generating, so we never emit a
+                // partial sheet. (The old code called showAlert + return inside a
+                // forEach, which only skipped that group and silently continued.)
+                const plans = [];
+                for (let groupIdx = 0; groupIdx < sampleGeneratorExp.groupData.length; groupIdx++) {
+                    const groupLabel = groupLabels[groupIdx];
+                    const config = getConfigForGroup(groupIdx);
+
+                    if (!config) {
+                        showAlert(`Configuration missing for group ${groupLabel}`, 'error');
+                        return;
+                    }
+                    if (!config.dayConfigs || Object.keys(config.dayConfigs).length === 0) {
+                        showAlert(`Group ${groupLabel}: please add at least one collection day`, 'error');
+                        return;
+                    }
+
+                    // Days sorted numerically so day 2 never precedes day 10 by string order
+                    const days = Object.keys(config.dayConfigs)
+                        .sort((a, b) => parseFloat(a) - parseFloat(b));
+
+                    const dayPlan = days.map(day => ({
+                        day,
+                        fractions: (config.dayConfigs[day].fractions || '')
+                            .split(',').map(f => f.trim()).filter(f => f)
+                    }));
+
+                    if (dayPlan.every(d => d.fractions.length === 0)) {
+                        showAlert(`Group ${groupLabel}: specify fractions (0 and/or 1) for each day`, 'error');
+                        return;
+                    }
+
+                    const numReplicates = getReplicateCount(sampleGeneratorExp, groupIdx);
+                    if (numReplicates === null) {
+                        showAlert(
+                            `Group ${groupLabel}: could not read the replicate count. ` +
+                            `Add a "replication_number" field to the experiment log.`,
+                            'error'
+                        );
+                        return;
+                    }
+
+                    plans.push({ groupLabel, dayPlan, numReplicates });
+                }
+
+                // ---- Generate
+                const sampleRows = [];
+                plans.forEach(({ groupLabel, dayPlan, numReplicates }) => {
+                    let counter = 0; // restarts at 1 for every group
+                    dayPlan.forEach(({ day, fractions }) => {
+                        fractions.forEach(fraction => {
+                            for (let rep = 1; rep <= numReplicates; rep++) {
+                                counter++;
+                                sampleRows.push({
+                                    label: `${groupLabel}${counter}`,
+                                    experiment_label: expLabel,
+                                    experiment_group: groupLabel.toLowerCase(),
+                                    replication: rep,
+                                    retention_time_d: day,
+                                    fraction: fraction,
+                                    volume_ml: volumeMap[fraction] ?? '',
+                                    oes_dilution: bulkOesDilution
+                                });
+                            }
+                        });
+                    });
+                });
+
+                if (sampleRows.length === 0) {
+                    showAlert('No samples generated — check your day and fraction settings', 'error');
+                    return;
+                }
+
+                const headers = ['label', 'experiment_label', 'experiment_group', 'replication',
+                                 'retention_time_d', 'fraction', 'volume_ml', 'oes_dilution'];
+                const csv = [
+                    headers.join(','),
+                    ...sampleRows.map(row => headers.map(h => csvEscape(row[h])).join(','))
+                ].join('\n');
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `sample_sheet_${expLabel}_${new Date().toISOString().split('T')[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                showAlert(`Sample sheet exported — ${sampleRows.length} samples`);
+            };
+
+            const getFieldInput = (field) => {
+                const value = experimentData[field.name] || '';
+                const defaultPlaceholder = field.placeholder || field.label || '';
+
+                switch (field.type) {
+                    case 'number':
+                        return (
+                            <input
+                                type="number"
+                                name={field.name}
+                                value={value}
+                                onChange={handleExperimentInputChange}
+                                placeholder={defaultPlaceholder}
+                                min={field.min}
+                                max={field.max}
+                                step={field.step || 'any'}
+                            />
+                        );
+                    case 'date':
+                        return (
+                            <input
+                                type="date"
+                                name={field.name}
+                                value={value}
+                                onChange={handleExperimentInputChange}
+                            />
+                        );
+                    case 'textarea':
+                        return (
+                            <textarea
+                                name={field.name}
+                                value={value}
+                                onChange={handleExperimentInputChange}
+                                placeholder={defaultPlaceholder}
+                            />
+                        );
+                    case 'select':
+                        const options = field.options ? field.options.split('\n').map(o => o.trim()).filter(o => o) : [];
+                        return (
+                            <select name={field.name} value={value} onChange={handleExperimentInputChange}>
+                                <option value="">{defaultPlaceholder || 'Select an option...'}</option>
+                                {options.map((opt, i) => (
+                                    <option key={i} value={opt}>{opt}</option>
+                                ))}
+                            </select>
+                        );
+                    case 'checkbox':
+                        return (
+                            <input
+                                type="checkbox"
+                                name={field.name}
+                                checked={value === 'true'}
+                                onChange={(e) => handleExperimentInputChange({ target: { name: field.name, value: e.target.checked ? 'true' : 'false' } })}
+                                style={{ width: 'auto', marginRight: '8px' }}
+                            />
+                        );
+                    default:
+                        return (
+                            <input
+                                type="text"
+                                name={field.name}
+                                value={value}
+                                onChange={handleExperimentInputChange}
+                                placeholder={defaultPlaceholder}
+                            />
+                        );
+                }
+            };
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>🔬 Experiment Logger + Treatment Groups</h1>
+                        <p>Log multiple treatment groups in a single entry</p>
+                    </div>
+
+                    {alert && (
+                        <div style={{ padding: '0 30px', paddingTop: '20px' }}>
+                            <div className={`alert alert-${alert.type}`}>
+                                <span>{alert.type === 'success' ? '✓' : '⚠'}</span>
+                                {alert.message}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="tabs">
+                        <button
+                            className={`tab-button ${activeTab === 'log' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('log')}
+                        >
+                            + Log Experiment
+                        </button>
+                        <button
+                            className={`tab-button ${activeTab === 'view' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('view')}
+                        >
+                            📋 Experiment Log ({experiments.length})
+                        </button>
+                        <button
+                            className={`tab-button ${activeTab === 'samples' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('samples')}
+                        >
+                            🧬 Sample Sheet
+                        </button>
+                        <button
+                            className={`tab-button ${activeTab === 'templates' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('templates')}
+                        >
+                            📋 Templates ({templates.length})
+                        </button>
+                    </div>
+
+                    <div className="content">
+                        {activeTab === 'log' && (
+                            <div>
+                                <h2 style={{ marginBottom: '20px' }}>Log New Experiment</h2>
+
+                                <div className="card">
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <label style={{ marginBottom: '12px' }}>Choose How To Log:</label>
+                                        <div className="button-group">
+                                            <button
+                                                className={`btn-secondary`}
+                                                onClick={() => { setUseCustom(false); setSelectedTemplate(null); setExperimentData({}); }}
+                                            >
+                                                Use Template
+                                            </button>
+                                            <button
+                                                className={`btn-secondary`}
+                                                onClick={() => { setUseCustom(true); setSelectedTemplate(null); setExperimentData({}); }}
+                                            >
+                                                Create Custom Fields
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {!useCustom ? (
+                                    <div className="card">
+                                        <label>Select Template:</label>
+                                        {templates.length === 0 ? (
+                                            <div style={{ padding: '20px', background: '#f0f4ff', borderRadius: '6px', textAlign: 'center', color: '#666' }}>
+                                                No templates yet. Create one in the Templates tab.
+                                            </div>
+                                        ) : (
+                                            <div style={{ marginTop: '15px' }}>
+                                                {templates.map(template => (
+                                                    <div
+                                                        key={template.id}
+                                                        className={`nested-form`}
+                                                        style={{
+                                                            cursor: 'pointer',
+                                                            background: selectedTemplate?.id === template.id ? '#e7f0ff' : 'white',
+                                                            borderLeft: selectedTemplate?.id === template.id ? '4px solid #667eea' : '1px solid #e0e0e0'
+                                                        }}
+                                                        onClick={() => { setSelectedTemplate(template); setExperimentData({}); setAdditionalFields([]); }}
+                                                    >
+                                                        <strong>{template.name}</strong>
+                                                        <div style={{ fontSize: '0.9em', color: '#666', marginTop: '5px' }}>
+                                                            {template.fields.length} fields
+                                                            {template.fields.some(f => f.multiValue) && (
+                                                                <span className="badge badge-multi" style={{ marginLeft: '8px' }}>
+                                                                    Multi-value enabled
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : null}
+
+                                {selectedTemplate && (
+                                    <div className="card">
+                                        <div className="card-header">
+                                            <div className="card-title">{selectedTemplate.name}</div>
+                                            <button className="btn-secondary btn-small" onClick={() => { setSelectedTemplate(null); setExperimentData({}); setAdditionalFields([]); }}>
+                                                Change Template
+                                            </button>
+                                        </div>
+
+                                        {selectedTemplate.fields.some(f => f.multiValue) && (
+                                            <div className="multi-value-info">
+                                                <strong>Multi-value fields:</strong> Separate values with commas (e.g., "A, B, C, D"). Single values apply to all groups.
+                                            </div>
+                                        )}
+
+                                        <h3 style={{ marginBottom: '15px', fontSize: '1.1em', color: '#333' }}>Template Fields</h3>
+                                        <div className="form-row">
+                                            {[...selectedTemplate.fields].sort((a, b) => (a.order || 999) - (b.order || 999)).map(field => (
+                                                <div key={field.id} className="form-group">
+                                                    <label>
+                                                        {field.label}
+                                                        {field.required && <span className="badge badge-required" style={{ marginLeft: '8px' }}>Required</span>}
+                                                        {field.multiValue && <span className="badge badge-multi" style={{ marginLeft: '8px' }}>Multi</span>}
+                                                    </label>
+                                                    {getFieldInput(field)}
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div style={{ marginTop: '30px', paddingTop: '30px', borderTop: '2px solid #e0e0e0' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                                                <h3 style={{ fontSize: '1.1em', color: '#333' }}>Additional Fields</h3>
+                                                <button className="btn-secondary btn-small" onClick={() => {
+                                                    setAdditionalFields([...additionalFields, {
+                                                        id: Date.now(),
+                                                        name: `field_${Date.now()}`,
+                                                        label: '',
+                                                        type: 'text',
+                                                        required: false,
+                                                        placeholder: 'Enter your response',
+                                                        multiValue: false,
+                                                        isExperimentLabel: false
+                                                    }]);
+                                                }}>
+                                                    + Add Field
+                                                </button>
+                                            </div>
+
+                                            {additionalFields.length === 0 ? (
+                                                <div style={{ padding: '15px', background: '#f0f4ff', borderRadius: '6px', color: '#666', textAlign: 'center' }}>
+                                                    No additional fields yet.
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <div className="form-row">
+                                                        {additionalFields.map(field => (
+                                                            <div key={field.id} className="form-group">
+                                                                <label>
+                                                                    {field.label}
+                                                                    {field.required && <span className="badge badge-required" style={{ marginLeft: '8px' }}>Required</span>}
+                                                                    {field.multiValue && <span className="badge badge-multi" style={{ marginLeft: '8px' }}>Multi</span>}
+                                                                </label>
+                                                                {getFieldInput(field)}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+
+                                                    <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '2px solid #e0e0e0' }}>
+                                                        <h4 style={{ marginBottom: '15px', color: '#333' }}>Configure Additional Fields</h4>
+                                                        {additionalFields.map(field => (
+                                                            <div key={field.id} className="field-config-section">
+                                                                <div className="form-row">
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder="Field Label"
+                                                                        value={field.label}
+                                                                        onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, label: e.target.value } : f))}
+                                                                    />
+                                                                    <select
+                                                                        value={field.type}
+                                                                        onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, type: e.target.value } : f))}
+                                                                    >
+                                                                        <option value="text">Text</option>
+                                                                        <option value="number">Number</option>
+                                                                        <option value="date">Date</option>
+                                                                        <option value="textarea">Text Area</option>
+                                                                        <option value="select">Dropdown</option>
+                                                                        <option value="checkbox">Checkbox</option>
+                                                                    </select>
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder="Placeholder/Helper text"
+                                                                        value={field.placeholder || ''}
+                                                                        onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, placeholder: e.target.value } : f))}
+                                                                    />
+                                                                </div>
+
+                                                                {field.type === 'number' && (
+                                                                    <div className="form-row" style={{ marginTop: '10px' }}>
+                                                                        <input
+                                                                            type="number"
+                                                                            placeholder="Min value"
+                                                                            value={field.min || ''}
+                                                                            onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, min: e.target.value } : f))}
+                                                                        />
+                                                                        <input
+                                                                            type="number"
+                                                                            placeholder="Max value"
+                                                                            value={field.max || ''}
+                                                                            onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, max: e.target.value } : f))}
+                                                                        />
+                                                                    </div>
+                                                                )}
+
+                                                                {field.type === 'select' && (
+                                                                    <textarea
+                                                                        style={{ marginTop: '10px' }}
+                                                                        placeholder="Options (one per line)"
+                                                                        value={field.options || ''}
+                                                                        onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, options: e.target.value } : f))}
+                                                                    />
+                                                                )}
+
+                                                                <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                                                    <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={field.required}
+                                                                            onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, required: e.target.checked } : f))}
+                                                                            style={{ marginRight: '8px' }}
+                                                                        />
+                                                                        Required
+                                                                    </label>
+                                                                    <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={field.multiValue}
+                                                                            onChange={(e) => setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, multiValue: e.target.checked } : f))}
+                                                                            style={{ marginRight: '8px' }}
+                                                                        />
+                                                                        Multi-value
+                                                                    </label>
+                                                                    <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={field.isExperimentLabel}
+                                                                            onChange={(e) => {
+                                                                                if (e.target.checked) {
+                                                                                    setAdditionalFields(additionalFields.map(f => ({
+                                                                                        ...f,
+                                                                                        isExperimentLabel: f.id === field.id
+                                                                                    })));
+                                                                                } else {
+                                                                                    setAdditionalFields(additionalFields.map(f => f.id === field.id ? { ...f, isExperimentLabel: false } : f));
+                                                                                }
+                                                                            }}
+                                                                            style={{ marginRight: '8px' }}
+                                                                        />
+                                                                        Use as Exp Name
+                                                                    </label>
+                                                                    <button
+                                                                        className="btn-danger btn-small"
+                                                                        onClick={() => setAdditionalFields(additionalFields.filter(f => f.id !== field.id))}
+                                                                    >
+                                                                        Remove
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </>
+                                            )}
+                                        </div>
+
+                                        <div className="button-group" style={{ marginTop: '30px', justifyContent: 'flex-end' }}>
+                                            <button className="btn-secondary" onClick={() => { setSelectedTemplate(null); setExperimentData({}); setAdditionalFields([]); }}>
+                                                Cancel
+                                            </button>
+                                            <button className="btn-primary" onClick={submitExperiment}>
+                                                Log Experiment
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {useCustom && (
+                                    <div className="card">
+                                        <div className="card-header">
+                                            <div className="card-title">Define Custom Fields</div>
+                                        </div>
+
+                                        {customFields.some(f => f.multiValue) && (
+                                            <div className="multi-value-info">
+                                                <strong>Multi-value fields:</strong> Separate values with commas. Single values apply to all groups.
+                                            </div>
+                                        )}
+
+                                        {customFields.length === 0 ? (
+                                            <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>
+                                                Add fields to get started
+                                            </div>
+                                        ) : (
+                                            <div className="form-row">
+                                                {customFields.map(field => (
+                                                    <div key={field.id} className="form-group">
+                                                        <label>
+                                                            {field.label}
+                                                            {field.required && <span className="badge badge-required" style={{ marginLeft: '8px' }}>Required</span>}
+                                                            {field.multiValue && <span className="badge badge-multi" style={{ marginLeft: '8px' }}>Multi</span>}
+                                                        </label>
+                                                        {getFieldInput(field)}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        <div className="button-group" style={{ marginTop: '20px' }}>
+                                            <button className="btn-secondary" onClick={() => {
+                                                setCustomFields([...customFields, {
+                                                    id: Date.now(),
+                                                    name: `field_${Date.now()}`,
+                                                    label: '',
+                                                    type: 'text',
+                                                    required: false,
+                                                    placeholder: 'Enter your response',
+                                                    multiValue: false,
+                                                    isExperimentLabel: false
+                                                }]);
+                                            }}>
+                                                + Add Field
+                                            </button>
+                                        </div>
+
+                                        {customFields.length > 0 && (
+                                            <div style={{ marginTop: '30px', paddingTop: '20px', borderTop: '2px solid #e0e0e0' }}>
+                                                <h3 style={{ marginBottom: '15px' }}>Edit Fields</h3>
+                                                {customFields.map(field => (
+                                                    <div key={field.id} className="field-config-section">
+                                                        <div className="form-row">
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Field Label"
+                                                                value={field.label}
+                                                                onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, label: e.target.value } : f))}
+                                                            />
+                                                            <select
+                                                                value={field.type}
+                                                                onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, type: e.target.value } : f))}
+                                                            >
+                                                                <option value="text">Text</option>
+                                                                <option value="number">Number</option>
+                                                                <option value="date">Date</option>
+                                                                <option value="textarea">Text Area</option>
+                                                                <option value="select">Dropdown</option>
+                                                                <option value="checkbox">Checkbox</option>
+                                                            </select>
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Placeholder/Helper text"
+                                                                value={field.placeholder || ''}
+                                                                onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, placeholder: e.target.value } : f))}
+                                                            />
+                                                        </div>
+
+                                                        {field.type === 'number' && (
+                                                            <div className="form-row" style={{ marginTop: '10px' }}>
+                                                                <input
+                                                                    type="number"
+                                                                    placeholder="Min value"
+                                                                    value={field.min || ''}
+                                                                    onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, min: e.target.value } : f))}
+                                                                />
+                                                                <input
+                                                                    type="number"
+                                                                    placeholder="Max value"
+                                                                    value={field.max || ''}
+                                                                    onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, max: e.target.value } : f))}
+                                                                />
+                                                            </div>
+                                                        )}
+
+                                                        {field.type === 'select' && (
+                                                            <textarea
+                                                                style={{ marginTop: '10px' }}
+                                                                placeholder="Options (one per line)"
+                                                                value={field.options || ''}
+                                                                onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, options: e.target.value } : f))}
+                                                            />
+                                                        )}
+
+                                                        <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                                            <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={field.required}
+                                                                    onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, required: e.target.checked } : f))}
+                                                                    style={{ marginRight: '8px' }}
+                                                                />
+                                                                Required
+                                                            </label>
+                                                            <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={field.multiValue}
+                                                                    onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, multiValue: e.target.checked } : f))}
+                                                                    style={{ marginRight: '8px' }}
+                                                                />
+                                                                Multi-value
+                                                            </label>
+                                                            <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={field.isExperimentLabel}
+                                                                    onChange={(e) => {
+                                                                        if (e.target.checked) {
+                                                                            setCustomFields(customFields.map(f => ({
+                                                                                ...f,
+                                                                                isExperimentLabel: f.id === field.id
+                                                                            })));
+                                                                        } else {
+                                                                            setCustomFields(customFields.map(f => f.id === field.id ? { ...f, isExperimentLabel: false } : f));
+                                                                        }
+                                                                    }}
+                                                                    style={{ marginRight: '8px' }}
+                                                                />
+                                                                Use as Exp Name
+                                                            </label>
+                                                            <button
+                                                                className="btn-danger btn-small"
+                                                                onClick={() => setCustomFields(customFields.filter(f => f.id !== field.id))}
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {customFields.length > 0 && (
+                                            <div className="button-group" style={{ marginTop: '30px', justifyContent: 'flex-end' }}>
+                                                <button className="btn-secondary" onClick={() => setCustomFields([])}>
+                                                    Reset
+                                                </button>
+                                                <button className="btn-primary" onClick={submitExperiment}>
+                                                    Log Experiment
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'view' && (
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                    <h2>All Experiments {selectedExperimentIds.size > 0 && `(${selectedExperimentIds.size} selected)`}</h2>
+                                    {experiments.length > 0 && (
+                                        <div className="button-group">
+                                            {selectedExperimentIds.size > 0 && (
+                                                <>
+                                                    <button className="btn-secondary" onClick={() => setSelectedExperimentIds(new Set())}>
+                                                        Clear Selection
+                                                    </button>
+                                                    <button className="btn-danger" onClick={deleteSelected}>
+                                                        🗑 Delete ({selectedExperimentIds.size})
+                                                    </button>
+                                                </>
+                                            )}
+                                            <button className="btn-success" onClick={exportToCSV}>
+                                                📥 Export {selectedExperimentIds.size > 0 ? `(${selectedExperimentIds.size})` : 'All'} to CSV
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {experiments.length === 0 ? (
+                                    <div className="empty-state">
+                                        <div className="empty-state-icon">🧪</div>
+                                        <p>No experiments logged yet</p>
+                                    </div>
+                                ) : (
+                                    <div style={{ overflowX: 'auto' }}>
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th style={{ width: '30px' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedExperimentIds.size === experiments.length}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    setSelectedExperimentIds(new Set(experiments.map(e => e.id)));
+                                                                } else {
+                                                                    setSelectedExperimentIds(new Set());
+                                                                }
+                                                            }}
+                                                        />
+                                                    </th>
+                                                    <th>Experiment</th>
+                                                    <th>Date</th>
+                                                    <th>Template</th>
+                                                    <th>Groups</th>
+                                                    <th>Fields</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {experiments.map(exp => (
+                                                    <tr key={exp.id}>
+                                                        <td>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedExperimentIds.has(exp.id)}
+                                                                onChange={(e) => {
+                                                                    const newSet = new Set(selectedExperimentIds);
+                                                                    if (e.target.checked) {
+                                                                        newSet.add(exp.id);
+                                                                    } else {
+                                                                        newSet.delete(exp.id);
+                                                                    }
+                                                                    setSelectedExperimentIds(newSet);
+                                                                }}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            {editingExpId === exp.id ? (
+                                                                <input
+                                                                    type="text"
+                                                                    value={editingExpLabel}
+                                                                    onChange={(e) => setEditingExpLabel(e.target.value)}
+                                                                    onBlur={() => {
+                                                                        setExperiments(experiments.map(e => e.id === exp.id ? { ...e, label: editingExpLabel } : e));
+                                                                        setEditingExpId(null);
+                                                                    }}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter') {
+                                                                            setExperiments(experiments.map(e => e.id === exp.id ? { ...e, label: editingExpLabel } : e));
+                                                                            setEditingExpId(null);
+                                                                        }
+                                                                    }}
+                                                                    autoFocus
+                                                                    style={{ width: '100%' }}
+                                                                />
+                                                            ) : (
+                                                                <span onClick={() => { setEditingExpId(exp.id); setEditingExpLabel(exp.label || `Exp-${exp.id}`); }}>
+                                                                    {exp.label || `Exp-${exp.id.toString().slice(-6)}`}
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                        <td>{exp.createdAt.split('T')[0]}</td>
+                                                        <td>{exp.templateName}</td>
+                                                        <td>
+                                                            <strong>{exp.groupCount}</strong>
+                                                        </td>
+                                                        <td>{exp.fields.length}</td>
+                                                        <td>
+                                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                                <button
+                                                                    className="btn-secondary btn-small"
+                                                                    onClick={() => setViewingExp(exp)}
+                                                                >
+                                                                    View
+                                                                </button>
+                                                                <button
+                                                                    className="btn-secondary btn-small"
+                                                                    onClick={() => openExperimentEditor(exp)}
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'samples' && (
+                            <div>
+                                <h2 style={{ marginBottom: '20px' }}>Sample Sheet Generator</h2>
+
+                                <div className="card">
+                                    <label>Select Experiment:</label>
+                                    {experiments.length === 0 ? (
+                                        <div style={{ padding: '20px', background: '#f0f4ff', borderRadius: '6px', textAlign: 'center', color: '#666' }}>
+                                            No experiments logged yet.
+                                        </div>
+                                    ) : (
+                                        <div style={{ marginTop: '15px' }}>
+                                            {experiments.map(exp => (
+                                                <div
+                                                    key={exp.id}
+                                                    className="nested-form"
+                                                    style={{
+                                                        cursor: 'pointer',
+                                                        background: sampleGeneratorExp?.id === exp.id ? '#e7f0ff' : 'white',
+                                                        borderLeft: sampleGeneratorExp?.id === exp.id ? '4px solid #667eea' : '1px solid #e0e0e0'
+                                                    }}
+                                                    onClick={() => {
+                                                        resetSampleGenerator();
+                                                        setSampleGeneratorExp(exp);
+                                                    }}
+                                                >
+                                                    <strong>{exp.label || exp.templateName}</strong>
+                                                    <div style={{ fontSize: '0.9em', color: '#666', marginTop: '5px' }}>
+                                                        {exp.groupCount} groups × {exp.fields.filter(f => f.name !== 'date').length} fields
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {sampleGeneratorExp && samplingSchemeUniform === null && (
+                                    <div className="card" style={{ marginTop: '30px' }}>
+                                        <div className="card-header">
+                                            <div className="card-title">{sampleGeneratorExp.label || sampleGeneratorExp.templateName}</div>
+                                        </div>
+
+                                        <p style={{ color: '#666', marginBottom: '20px' }}>
+                                            Is the sampling scheme <strong>(collection days & fractions)</strong> the same for all groups?
+                                        </p>
+
+                                        <div className="button-group" style={{ marginTop: '20px', justifyContent: 'center', gap: '20px' }}>
+                                            <button className="btn-success" onClick={() => {
+                                                setSamplingSchemeUniform(true);
+                                                setGroupsNeedingSeparateConfig(new Set());
+                                            }}>
+                                                Yes, Same for All Groups
+                                            </button>
+                                            <button className="btn-secondary" onClick={() => setSamplingSchemeUniform(false)}>
+                                                No, Different for Some Groups
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {sampleGeneratorExp && samplingSchemeUniform === false && !proceedToConfig && (
+                                    <div className="card" style={{ marginTop: '30px' }}>
+                                        <div className="card-header">
+                                            <div className="card-title">Select Groups with Different Sampling</div>
+                                        </div>
+
+                                        <p style={{ color: '#666', marginBottom: '20px' }}>
+                                            Which groups have different collection days or fractions?
+                                        </p>
+
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '10px', marginBottom: '20px' }}>
+                                            {Array.from({ length: sampleGeneratorExp.groupCount }).map((_, idx) => {
+                                                const groupLabel = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[idx];
+                                                const isSelected = groupsNeedingSeparateConfig.has(idx);
+                                                return (
+                                                    <button
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            const newSet = new Set(groupsNeedingSeparateConfig);
+                                                            if (isSelected) {
+                                                                newSet.delete(idx);
+                                                            } else {
+                                                                newSet.add(idx);
+                                                            }
+                                                            setGroupsNeedingSeparateConfig(newSet);
+                                                        }}
+                                                        style={{
+                                                            padding: '15px',
+                                                            background: isSelected ? '#667eea' : '#e0e0e0',
+                                                            color: isSelected ? 'white' : '#333',
+                                                            border: 'none',
+                                                            borderRadius: '6px',
+                                                            cursor: 'pointer',
+                                                            fontWeight: 600,
+                                                            fontSize: '1.1em'
+                                                        }}
+                                                    >
+                                                        Group {groupLabel}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+
+                                        <p style={{ color: '#666', marginTop: '20px', textAlign: 'center' }}>
+                                            Selected: {groupsNeedingSeparateConfig.size === 0 ? 'None yet' : Array.from(groupsNeedingSeparateConfig).map(i => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i]).join(', ')}
+                                        </p>
+                                        <div className="button-group" style={{ marginTop: '20px', justifyContent: 'center' }}>
+                                            <button className="btn-secondary" onClick={() => {
+                                                setSamplingSchemeUniform(null);
+                                                setGroupsNeedingSeparateConfig(new Set());
+                                                setProceedToConfig(false);
+                                            }}>
+                                                Back
+                                            </button>
+                                            <button
+                                                className="btn-primary"
+                                                disabled={groupsNeedingSeparateConfig.size === 0}
+                                                onClick={() => setProceedToConfig(true)}
+                                                style={{ opacity: groupsNeedingSeparateConfig.size === 0 ? 0.5 : 1, cursor: groupsNeedingSeparateConfig.size === 0 ? 'not-allowed' : 'pointer' }}
+                                            >
+                                                Continue ({groupsNeedingSeparateConfig.size} selected)
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {sampleGeneratorExp && (samplingSchemeUniform === true || proceedToConfig) && (
+                                    <div className="card" style={{ marginTop: '30px' }}>
+                                        <div className="card-header">
+                                            <div className="card-title">Configure Sampling & Analysis</div>
+                                        </div>
+
+                                        <div style={{ marginBottom: '30px', paddingBottom: '20px', borderBottom: '2px solid #e0e0e0' }}>
+                                            <h3 style={{ marginBottom: '15px', color: '#333' }}>Bulk Analysis Parameters (All Groups)</h3>
+                                            <div className="form-row">
+                                                <div className="form-group">
+                                                    <label>OES Dilution</label>
+                                                    <input
+                                                        type="number"
+                                                        className="no-spinner"
+                                                        onWheel={(e) => e.target.blur()}
+                                                        placeholder="e.g., 50"
+                                                        value={bulkOesDilution}
+                                                        onChange={(e) => setBulkOesDilution(e.target.value)}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ marginBottom: '30px', paddingBottom: '20px', borderBottom: '2px solid #e0e0e0' }}>
+                                            <h3 style={{ marginBottom: '15px', color: '#333' }}>Volume by Fraction Type</h3>
+                                            <div className="fraction-legend">
+                                                <strong>Fraction codes —</strong> 0: Soluble &nbsp;|&nbsp; 1: HCl-extractable
+                                            </div>
+                                            <p style={{ color: '#666', fontSize: '0.9em', marginBottom: '15px' }}>
+                                                Set volumes for each fraction - these will auto-fill in the sample sheet
+                                            </p>
+                                            <div className="form-row">
+                                                <div className="form-group">
+                                                    <label>Volume for Fraction 0 (Soluble) - ml</label>
+                                                    <input
+                                                        type="number"
+                                                        className="no-spinner"
+                                                        onWheel={(e) => e.target.blur()}
+                                                        placeholder="e.g., 2"
+                                                        value={bulkVolumeFraction0}
+                                                        onChange={(e) => setBulkVolumeFraction0(e.target.value)}
+                                                    />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Volume for Fraction 1 (HCl-extractable) - ml</label>
+                                                    <input
+                                                        type="number"
+                                                        className="no-spinner"
+                                                        onWheel={(e) => e.target.blur()}
+                                                        placeholder="e.g., 1"
+                                                        value={bulkVolumeFraction1}
+                                                        onChange={(e) => setBulkVolumeFraction1(e.target.value)}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {!samplingSchemeUniform && groupsNeedingSeparateConfig.size > 0 && (
+                                            <div className="field-config-section" style={{ marginBottom: '20px', background: '#f0f4ff' }}>
+                                                <h3 style={{ marginBottom: '15px', color: '#333' }}>
+                                                    Default Configuration (for groups {Array.from({length: sampleGeneratorExp.groupCount}).map((_, i) => !groupsNeedingSeparateConfig.has(i) ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] : null).filter(x => x).join(', ')})
+                                                </h3>
+                                                <p style={{ color: '#666', fontSize: '0.9em', marginBottom: '15px' }}>
+                                                    Applied to all groups NOT listed separately below
+                                                </p>
+                                                <div className="fraction-legend">
+                                                    <strong>Fraction codes —</strong> 0: Soluble &nbsp;|&nbsp; 1: HCl-extractable
+                                                </div>
+                                                {/* Default config uses groupIdx 'default' */}
+                                                {(() => {
+                                                    const groupIdx = 'default';
+                                                    const config = sampleGroupConfigs[groupIdx] || { dayConfigs: {} };
+                                                    return (
+                                                        <>
+                                                            <div style={{ marginBottom: '15px', padding: '12px', background: '#ffffff', borderRadius: '6px' }}>
+                                                                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9em', fontWeight: 500 }}>Bulk Add Days (comma-separated):</label>
+                                                                <div style={{ display: 'flex', gap: '8px' }}>
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder="e.g., 0, 1, 3, 7"
+                                                                        id={`bulkDays_default`}
+                                                                        style={{ flex: 1 }}
+                                                                    />
+                                                                    <button
+                                                                        className="btn-secondary btn-small"
+                                                                        onClick={() => {
+                                                                            const input = document.getElementById(`bulkDays_default`).value;
+                                                                            const days = input.split(',').map(d => d.trim()).filter(d => d);
+                                                                            if (days.length === 0) {
+                                                                                showAlert('Enter at least one day number', 'error');
+                                                                                return;
+                                                                            }
+                                                                            const newDayConfigs = { ...config.dayConfigs };
+                                                                            days.forEach(day => {
+                                                                                if (!newDayConfigs[day]) {
+                                                                                    newDayConfigs[day] = { fractions: '' };
+                                                                                }
+                                                                            });
+                                                                            setSampleGroupConfigs({
+                                                                                ...sampleGroupConfigs,
+                                                                                [groupIdx]: { ...config, dayConfigs: newDayConfigs }
+                                                                            });
+                                                                            document.getElementById(`bulkDays_default`).value = '';
+                                                                        }}
+                                                                    >
+                                                                        Add All
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+
+                                                            {config.dayConfigs && Object.keys(config.dayConfigs).map(day => (
+                                                                <div key={day} style={{ marginBottom: '12px', padding: '10px', background: '#ffffff', borderRadius: '4px' }}>
+                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                        <div>
+                                                                            <strong>Day {day}:</strong>
+                                                                            <input
+                                                                                type="text"
+                                                                                placeholder="Fractions: 0, 1"
+                                                                                value={config.dayConfigs[day].fractions || ''}
+                                                                                onChange={(e) => setSampleGroupConfigs({
+                                                                                    ...sampleGroupConfigs,
+                                                                                    [groupIdx]: {
+                                                                                        ...config,
+                                                                                        dayConfigs: {
+                                                                                            ...config.dayConfigs,
+                                                                                            [day]: { ...config.dayConfigs[day], fractions: e.target.value }
+                                                                                        }
+                                                                                    }
+                                                                                })}
+                                                                                style={{ width: '200px', marginLeft: '10px' }}
+                                                                            />
+                                                                        </div>
+                                                                        <button
+                                                                            className="btn-danger btn-small"
+                                                                            onClick={() => {
+                                                                                const newDayConfigs = { ...config.dayConfigs };
+                                                                                delete newDayConfigs[day];
+                                                                                setSampleGroupConfigs({
+                                                                                    ...sampleGroupConfigs,
+                                                                                    [groupIdx]: { ...config, dayConfigs: newDayConfigs }
+                                                                                });
+                                                                            }}
+                                                                        >
+                                                                            Remove
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </>
+                                                    );
+                                                })()}
+                                            </div>
+                                        )}
+
+                                        {Array.from({ length: samplingSchemeUniform ? 1 : sampleGeneratorExp.groupCount }).map((_, loopIdx) => {
+                                            const groupIdx = samplingSchemeUniform ? 0 : loopIdx;
+
+                                            // Show all groups if uniform, or only selected groups if not uniform
+                                            if (!samplingSchemeUniform && !groupsNeedingSeparateConfig.has(groupIdx)) {
+                                                return null;
+                                            }
+                                            const groupLabel = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[groupIdx];
+                                            const config = sampleGroupConfigs[groupIdx] || { dayConfigs: {} };
+
+                                            return (
+                                                <div key={groupIdx} className="field-config-section">
+                                                    <h3 style={{ marginBottom: '15px', color: '#333' }}>
+                                                        {samplingSchemeUniform ? 'Collection Scheme (Applied to All Groups)' : `Group ${groupLabel} (Separate Configuration)`}
+                                                    </h3>
+
+                                                    <div style={{ marginBottom: '20px', paddingBottom: '20px', borderBottom: '1px solid #e0e0e0' }}>
+                                                        <h4 style={{ marginBottom: '15px', color: '#333', fontSize: '1em' }}>Collection Days & Fractions</h4>
+                                                        <p style={{ color: '#666', fontSize: '0.9em', marginBottom: '15px' }}>
+                                                            Add collection days, then specify which fractions for each
+                                                        </p>
+                                                        <div className="fraction-legend">
+                                                            <strong>Fraction codes —</strong> 0: Soluble &nbsp;|&nbsp; 1: HCl-extractable
+                                                        </div>
+
+                                                        <div style={{ marginBottom: '15px', padding: '12px', background: '#f0f4ff', borderRadius: '6px' }}>
+                                                            <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9em', fontWeight: 500 }}>Bulk Add Days (comma-separated):</label>
+                                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                                <input
+                                                                    type="text"
+                                                                    placeholder="e.g., 0, 1, 3, 7"
+                                                                    id={`bulkDays_${groupIdx}`}
+                                                                    style={{ flex: 1 }}
+                                                                />
+                                                                <button
+                                                                    className="btn-secondary btn-small"
+                                                                    onClick={() => {
+                                                                        const input = document.getElementById(`bulkDays_${groupIdx}`).value;
+                                                                        const days = input.split(',').map(d => d.trim()).filter(d => d);
+                                                                        if (days.length === 0) {
+                                                                            showAlert('Enter at least one day number', 'error');
+                                                                            return;
+                                                                        }
+                                                                        const newDayConfigs = { ...config.dayConfigs };
+                                                                        days.forEach(day => {
+                                                                            if (!newDayConfigs[day]) {
+                                                                                newDayConfigs[day] = { fractions: '' };
+                                                                            }
+                                                                        });
+                                                                        setSampleGroupConfigs({
+                                                                            ...sampleGroupConfigs,
+                                                                            [groupIdx]: { ...config, dayConfigs: newDayConfigs }
+                                                                        });
+                                                                        document.getElementById(`bulkDays_${groupIdx}`).value = '';
+                                                                    }}
+                                                                >
+                                                                    Add All
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        {config.dayConfigs && Object.keys(config.dayConfigs).map(day => (
+                                                            <div key={day} style={{ marginBottom: '12px', padding: '10px', background: '#f9f9f9', borderRadius: '4px' }}>
+                                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                    <div>
+                                                                        <strong>Day {day}:</strong>
+                                                                        <input
+                                                                            type="text"
+                                                                            placeholder="Fractions: 0, 1 (or just 0)"
+                                                                            value={config.dayConfigs[day].fractions || ''}
+                                                                            onChange={(e) => setSampleGroupConfigs({
+                                                                        ...sampleGroupConfigs,
+                                                                        [groupIdx]: {
+                                                                            ...config,
+                                                                            dayConfigs: {
+                                                                                ...config.dayConfigs,
+                                                                                [day]: { ...config.dayConfigs[day], fractions: e.target.value }
+                                                                            }
+                                                                        }
+                                                                    })}
+                                                                            style={{ width: '200px', marginLeft: '10px' }}
+                                                                        />
+                                                                    </div>
+                                                                    <button
+                                                                        className="btn-danger btn-small"
+                                                                        onClick={() => {
+                                                                            const newDayConfigs = { ...config.dayConfigs };
+                                                                            delete newDayConfigs[day];
+                                                                            setSampleGroupConfigs({
+                                                                                ...sampleGroupConfigs,
+                                                                                [groupIdx]: { ...config, dayConfigs: newDayConfigs }
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        Remove
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                        {groupIdx === 0 && samplingSchemeUniform && (
+                                                            <div style={{ marginTop: '15px', display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
+                                                                <div style={{ flex: 1 }}>
+                                                                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9em' }}>Add new collection day:</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        placeholder="Day number (e.g., 0, 1, 3...)"
+                                                                        value={newDayInput[groupIdx] || ''}
+                                                                        onChange={(e) => setNewDayInput({ ...newDayInput, [groupIdx]: e.target.value })}
+                                                                        style={{ width: '100%' }}
+                                                                    />
+                                                                </div>
+                                                                <button
+                                                                    className="btn-secondary btn-small"
+                                                                    onClick={() => {
+                                                                        const dayNum = newDayInput[groupIdx];
+                                                                        if (!dayNum || dayNum === '') {
+                                                                            showAlert('Please enter a day number', 'error');
+                                                                            return;
+                                                                        }
+                                                                        if (config.dayConfigs && config.dayConfigs[dayNum]) {
+                                                                            showAlert(`Day ${dayNum} already exists`, 'error');
+                                                                            return;
+                                                                        }
+                                                                        setSampleGroupConfigs({
+                                                                            ...sampleGroupConfigs,
+                                                                            [groupIdx]: {
+                                                                                ...config,
+                                                                                dayConfigs: {
+                                                                                    ...config.dayConfigs,
+                                                                                    [dayNum]: { fractions: '' }
+                                                                                }
+                                                                            }
+                                                                        });
+                                                                        setNewDayInput({ ...newDayInput, [groupIdx]: '' });
+                                                                    }}
+                                                                >
+                                                                    + Add
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                </div>
+                                            );
+                                        })}
+
+                                        <div className="button-group" style={{ marginTop: '30px', justifyContent: 'flex-end' }}>
+                                            <button className="btn-secondary" onClick={resetSampleGenerator}>
+                                                Start Over
+                                            </button>
+                                            <button className="btn-primary" onClick={generateSampleSheet}>
+                                                Generate & Export Sample Sheet
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'templates' && (
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                    <h2>Experiment Templates</h2>
+                                    <button className="btn-primary" onClick={startNewTemplate}>
+                                        + New Template
+                                    </button>
+                                </div>
+
+                                {templates.length === 0 ? (
+                                    <div className="empty-state">
+                                        <div className="empty-state-icon">📋</div>
+                                        <p>No templates yet. Create one to get started!</p>
+                                    </div>
+                                ) : (
+                                    <div className="form-row">
+                                        {templates.map(template => (
+                                            <div key={template.id} className="card">
+                                                <div className="card-header">
+                                                    <div>
+                                                        <div className="card-title">{template.name}</div>
+                                                        <div style={{ fontSize: '0.9em', color: '#666', marginTop: '5px' }}>
+                                                            {template.fields.length} fields
+                                                        </div>
+                                                    </div>
+                                                    <div className="button-group">
+                                                        <button className="btn-secondary btn-small" onClick={() => editTemplate(template)}>
+                                                            Edit
+                                                        </button>
+                                                        <button className="btn-danger btn-small" onClick={() => deleteTemplate(template.id)}>
+                                                            Delete
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div style={{ fontSize: '0.9em', color: '#666' }}>
+                                                    {template.fields.map((f, i) => (
+                                                        <div key={i}>
+                                                            • {f.label} ({f.type}) {f.required ? '✓' : ''} {f.multiValue ? '📊' : ''}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {viewingExp && (
+                        <div className="modal open" onClick={() => setViewingExp(null)}>
+                            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    {viewingExp.label || viewingExp.templateName}
+                                </div>
+
+                                <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '2px solid #e0e0e0' }}>
+                                    <p style={{ color: '#666', fontSize: '0.9em' }}>
+                                        <strong>Template:</strong> {viewingExp.templateName} |
+                                        <strong style={{ marginLeft: '15px' }}>Groups:</strong> {viewingExp.groupCount} |
+                                        <strong style={{ marginLeft: '15px' }}>Logged:</strong> {viewingExp.createdAt.split('T')[0]}
+                                    </p>
+                                </div>
+
+                                {viewingExp.groupData.map((row, idx) => (
+                                    <div key={idx} style={{ marginBottom: '25px', paddingBottom: '20px', borderBottom: '1px solid #e0e0e0' }}>
+                                        <div style={{ fontWeight: 600, color: '#333', marginBottom: '12px', fontSize: '1.05em' }}>
+                                            Group {idx + 1}
+                                        </div>
+                                        <div style={{ paddingLeft: '10px' }}>
+                                            {viewingExp.fields.map(field => (
+                                                <div key={field.id} style={{ marginBottom: '10px' }}>
+                                                    <strong style={{ color: '#333' }}>{field.label}:</strong>
+                                                    <div style={{ color: '#666', marginTop: '4px', marginLeft: '15px', whiteSpace: 'pre-wrap' }}>
+                                                        {row[field.name] || '—'}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+
+                                <div className="button-group" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
+                                    <button className="btn-secondary" onClick={() => setViewingExp(null)}>
+                                        Close
+                                    </button>
+                                    <button className="btn-primary" onClick={() => openExperimentEditor(viewingExp)}>
+                                        Edit
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {editingExperiment && (
+                        <div className="modal open" onClick={() => setEditingExperiment(null)}>
+                            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '820px' }}>
+                                <div className="modal-header">
+                                    Edit: {editingExperiment.label || editingExperiment.templateName}
+                                </div>
+
+                                <div style={{ marginBottom: '20px', paddingBottom: '15px', borderBottom: '2px solid #e0e0e0' }}>
+                                    <p style={{ color: '#666', fontSize: '0.9em' }}>
+                                        <strong>Template:</strong> {editingExperiment.templateName} |
+                                        <strong style={{ marginLeft: '15px' }}>Groups:</strong> {editingExperiment.groupData.length} |
+                                        <strong style={{ marginLeft: '15px' }}>Logged:</strong> {editingExperiment.createdAt.split('T')[0]}
+                                    </p>
+                                </div>
+
+                                <div className="form-group">
+                                    <label>Experiment Name</label>
+                                    <input
+                                        type="text"
+                                        value={editingExperiment.label || ''}
+                                        onChange={(e) => setEditingExperiment({ ...editingExperiment, label: e.target.value })}
+                                        placeholder="e.g., MM018"
+                                    />
+                                    {editingExperiment.fields.some(f => f.isExperimentLabel) && (
+                                        <p style={{ color: '#666', fontSize: '0.85em', marginTop: '6px' }}>
+                                            This will be overwritten by the field marked "Use as Experiment Name".
+                                        </p>
+                                    )}
+                                </div>
+
+                                {editingExperiment.groupData.map((row, groupIdx) => (
+                                    <div key={groupIdx} className="field-config-section">
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                                            <div style={{ fontWeight: 600, color: '#333', fontSize: '1.05em' }}>
+                                                Group {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[groupIdx]}
+                                            </div>
+                                            {editingExperiment.groupData.length > 1 && (
+                                                <button
+                                                    className="btn-danger btn-small"
+                                                    onClick={() => removeEditingGroup(groupIdx)}
+                                                >
+                                                    Remove Group
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="form-row">
+                                            {[...editingExperiment.fields]
+                                                .sort((a, b) => (a.order || 999) - (b.order || 999))
+                                                .map(field => (
+                                                    <div key={field.id || field.name} className="form-group">
+                                                        <label>
+                                                            {field.label || field.name}
+                                                            {field.required && <span className="badge badge-required" style={{ marginLeft: '8px' }}>Required</span>}
+                                                        </label>
+                                                        {getEditorInput(field, groupIdx, row[field.name])}
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    </div>
+                                ))}
+
+                                <button
+                                    className="btn-secondary"
+                                    style={{ width: '100%', marginTop: '10px' }}
+                                    onClick={addEditingGroup}
+                                >
+                                    + Add Group
+                                </button>
+
+                                <div style={{ marginTop: '25px', paddingTop: '20px', borderTop: '2px solid #e0e0e0' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                                        <h3 style={{ fontSize: '1.05em', color: '#333' }}>Fields</h3>
+                                        {!showAddField && (
+                                            <button className="btn-secondary btn-small" onClick={() => setShowAddField(true)}>
+                                                + Add Field
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <p style={{ color: '#666', fontSize: '0.85em', marginBottom: '12px' }}>
+                                        A new field is added to every group above, starting blank.
+                                    </p>
+
+                                    <div style={{ marginBottom: '12px' }}>
+                                        {[...editingExperiment.fields]
+                                            .sort((a, b) => (a.order || 999) - (b.order || 999))
+                                            .map(f => (
+                                                <div key={f.id || f.name} style={{
+                                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                                    padding: '8px 10px', background: '#f9f9f9', borderRadius: '4px', marginBottom: '6px'
+                                                }}>
+                                                    <span style={{ fontSize: '0.9em' }}>
+                                                        <strong>{f.label || f.name}</strong>
+                                                        <span style={{ color: '#888' }}> — {f.name} ({f.type})</span>
+                                                        {f.required && <span className="badge badge-required" style={{ marginLeft: '8px' }}>Required</span>}
+                                                        {f.addedLater && <span className="badge badge-multi" style={{ marginLeft: '8px' }}>New</span>}
+                                                    </span>
+                                                    {editingExperiment.fields.length > 1 && (
+                                                        <button
+                                                            className="btn-danger btn-small"
+                                                            onClick={() => removeFieldFromEditingExperiment(f.name, f.label || f.name)}
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            ))}
+                                    </div>
+
+                                    {showAddField && (
+                                        <div className="field-config-section">
+                                            <div className="form-row">
+                                                <div className="form-group">
+                                                    <label>Field Label *</label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="e.g., Temperature in °C"
+                                                        value={newFieldDraft.label}
+                                                        onChange={(e) => setNewFieldDraft({ ...newFieldDraft, label: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Column Name (optional)</label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="auto from label, e.g. temperature_in_c"
+                                                        value={newFieldDraft.name}
+                                                        onChange={(e) => setNewFieldDraft({ ...newFieldDraft, name: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Type</label>
+                                                    <select
+                                                        value={newFieldDraft.type}
+                                                        onChange={(e) => setNewFieldDraft({ ...newFieldDraft, type: e.target.value })}
+                                                    >
+                                                        <option value="text">Text</option>
+                                                        <option value="number">Number</option>
+                                                        <option value="date">Date</option>
+                                                        <option value="textarea">Text Area</option>
+                                                        <option value="select">Dropdown</option>
+                                                        <option value="checkbox">Checkbox</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            {newFieldDraft.type === 'number' && (
+                                                <div className="form-row" style={{ marginTop: '10px' }}>
+                                                    <div className="form-group">
+                                                        <label>Min (optional)</label>
+                                                        <input
+                                                            type="number"
+                                                            className="no-spinner"
+                                                            onWheel={(e) => e.target.blur()}
+                                                            value={newFieldDraft.min}
+                                                            onChange={(e) => setNewFieldDraft({ ...newFieldDraft, min: e.target.value })}
+                                                        />
+                                                    </div>
+                                                    <div className="form-group">
+                                                        <label>Max (optional)</label>
+                                                        <input
+                                                            type="number"
+                                                            className="no-spinner"
+                                                            onWheel={(e) => e.target.blur()}
+                                                            value={newFieldDraft.max}
+                                                            onChange={(e) => setNewFieldDraft({ ...newFieldDraft, max: e.target.value })}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {newFieldDraft.type === 'select' && (
+                                                <div className="form-group" style={{ marginTop: '10px' }}>
+                                                    <label>Options (one per line)</label>
+                                                    <textarea
+                                                        placeholder={"Pending\nComplete"}
+                                                        value={newFieldDraft.options}
+                                                        onChange={(e) => setNewFieldDraft({ ...newFieldDraft, options: e.target.value })}
+                                                    />
+                                                </div>
+                                            )}
+
+                                            <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                                <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={newFieldDraft.required}
+                                                        onChange={(e) => setNewFieldDraft({ ...newFieldDraft, required: e.target.checked })}
+                                                        style={{ marginRight: '8px' }}
+                                                    />
+                                                    Required
+                                                </label>
+                                                <button className="btn-primary btn-small" onClick={addFieldToEditingExperiment}>
+                                                    Add Field
+                                                </button>
+                                                <button
+                                                    className="btn-secondary btn-small"
+                                                    onClick={() => { setShowAddField(false); setNewFieldDraft(BLANK_NEW_FIELD); }}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="button-group" style={{ marginTop: '25px', justifyContent: 'flex-end' }}>
+                                    <button className="btn-secondary" onClick={() => setEditingExperiment(null)}>
+                                        Cancel
+                                    </button>
+                                    <button className="btn-primary" onClick={saveEditedExperiment}>
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {showTemplateModal && (
+                        <div className="modal open" onClick={() => setShowTemplateModal(false)}>
+                            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    {editingTemplate ? 'Edit Template' : 'Create New Template'}
+                                </div>
+
+                                <div className="form-group">
+                                    <label>Template Name *</label>
+                                    <input
+                                        type="text"
+                                        value={templateForm.name}
+                                        onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })}
+                                        placeholder="e.g., Chemistry Lab, Biology Experiment"
+                                    />
+                                </div>
+
+                                <div style={{ marginTop: '20px', marginBottom: '20px' }}>
+                                    <h3 style={{ marginBottom: '15px' }}>Fields</h3>
+
+                                    {templateForm.fields.map(field => (
+                                        <div key={field.id} className="field-config-section">
+                                            <div className="form-row">
+                                                <input
+                                                    type="text"
+                                                    placeholder="Field Name (e.g., temperature)"
+                                                    value={field.name}
+                                                    onChange={(e) => updateTemplateField(field.id, 'name', e.target.value)}
+                                                />
+                                                <input
+                                                    type="text"
+                                                    placeholder="Label (e.g., Temperature in °C)"
+                                                    value={field.label}
+                                                    onChange={(e) => updateTemplateField(field.id, 'label', e.target.value)}
+                                                />
+                                            </div>
+
+                                            <div className="form-row" style={{ marginTop: '10px' }}>
+                                                <select
+                                                    value={field.type}
+                                                    onChange={(e) => updateTemplateField(field.id, 'type', e.target.value)}
+                                                >
+                                                    <option value="text">Text</option>
+                                                    <option value="number">Number</option>
+                                                    <option value="date">Date</option>
+                                                    <option value="textarea">Text Area</option>
+                                                    <option value="select">Dropdown</option>
+                                                    <option value="checkbox">Checkbox</option>
+                                                </select>
+                                                <input
+                                                    type="text"
+                                                    placeholder="Placeholder/Helper text (e.g., 'Enter value in degrees')"
+                                                    value={field.placeholder || ''}
+                                                    onChange={(e) => updateTemplateField(field.id, 'placeholder', e.target.value)}
+                                                />
+                                            </div>
+
+                                            {field.type === 'number' && (
+                                                <div className="form-row" style={{ marginTop: '10px' }}>
+                                                    <input
+                                                        type="number"
+                                                        placeholder="Min value"
+                                                        value={field.min || ''}
+                                                        onChange={(e) => updateTemplateField(field.id, 'min', e.target.value)}
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        placeholder="Max value"
+                                                        value={field.max || ''}
+                                                        onChange={(e) => updateTemplateField(field.id, 'max', e.target.value)}
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        placeholder="Step"
+                                                        value={field.step || ''}
+                                                        onChange={(e) => updateTemplateField(field.id, 'step', e.target.value)}
+                                                    />
+                                                </div>
+                                            )}
+
+                                            {field.type === 'select' && (
+                                                <textarea
+                                                    style={{ marginTop: '10px' }}
+                                                    placeholder="Options (one per line)"
+                                                    value={field.options}
+                                                    onChange={(e) => updateTemplateField(field.id, 'options', e.target.value)}
+                                                />
+                                            )}
+
+                                            <div style={{ marginTop: '10px' }}>
+                                                <input
+                                                    type="number"
+                                                    placeholder="Field order (1, 2, 3...)"
+                                                    value={field.order || ''}
+                                                    onChange={(e) => updateTemplateField(field.id, 'order', parseInt(e.target.value) || 0)}
+                                                    min="1"
+                                                />
+                                            </div>
+
+                                            <div style={{ marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                                <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={field.required}
+                                                        onChange={(e) => updateTemplateField(field.id, 'required', e.target.checked)}
+                                                        style={{ marginRight: '8px' }}
+                                                    />
+                                                    Required
+                                                </label>
+                                                <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={field.multiValue}
+                                                        onChange={(e) => updateTemplateField(field.id, 'multiValue', e.target.checked)}
+                                                        style={{ marginRight: '8px' }}
+                                                    />
+                                                    Multi-value
+                                                </label>
+                                                <label style={{ margin: 0, fontWeight: 'normal', display: 'flex', alignItems: 'center' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={field.isExperimentLabel}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                // Uncheck other fields
+                                                                setTemplateForm(prev => ({
+                                                                    ...prev,
+                                                                    fields: prev.fields.map(f => ({
+                                                                        ...f,
+                                                                        isExperimentLabel: f.id === field.id
+                                                                    }))
+                                                                }));
+                                                            } else {
+                                                                updateTemplateField(field.id, 'isExperimentLabel', false);
+                                                            }
+                                                        }}
+                                                        style={{ marginRight: '8px' }}
+                                                    />
+                                                    Use as Experiment Name
+                                                </label>
+                                                <button
+                                                    className="btn-danger btn-small"
+                                                    onClick={() => removeTemplateField(field.id)}
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    <button className="btn-secondary" style={{ marginTop: '15px', width: '100%' }} onClick={addFieldToTemplate}>
+                                        + Add Field
+                                    </button>
+                                </div>
+
+                                <div className="button-group" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
+                                    <button className="btn-secondary" onClick={() => setShowTemplateModal(false)}>
+                                        Cancel
+                                    </button>
+                                    <button className="btn-primary" onClick={saveTemplate}>
+                                        Save Template
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Catches any render-time error so users get a recovery screen
+        // instead of a blank white page.
+        class ErrorBoundary extends React.Component {
+            constructor(props) {
+                super(props);
+                this.state = { error: null };
+            }
+            static getDerivedStateFromError(error) {
+                return { error };
+            }
+            render() {
+                if (!this.state.error) return this.props.children;
+                return (
+                    <div className="container">
+                        <div className="header">
+                            <h1>Something went wrong</h1>
+                        </div>
+                        <div className="content">
+                            <p style={{ marginBottom: '15px' }}>
+                                The app hit an unexpected error. Your saved data is still in this browser.
+                            </p>
+                            <pre style={{
+                                background: '#f5f5f5', padding: '12px', borderRadius: '6px',
+                                overflowX: 'auto', fontSize: '0.85em', marginBottom: '20px'
+                            }}>{String(this.state.error && this.state.error.message)}</pre>
+                            <div className="button-group">
+                                <button className="btn-primary" onClick={() => window.location.reload()}>
+                                    Reload Page
+                                </button>
+                                <button className="btn-danger" onClick={() => {
+                                    if (confirm('Erase all saved experiments and templates in this browser? This cannot be undone.')) {
+                                        try {
+                                            localStorage.removeItem('expLogger.v2.experiments');
+                                            localStorage.removeItem('expLogger.v2.templates');
+                                        } catch (e) {}
+                                        window.location.reload();
+                                    }
+                                }}>
+                                    Reset Saved Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        }
+
+        const rootEl = document.getElementById('root');
+        const app = (
+            <ErrorBoundary>
+                <ExperimentLoggerWithGroups />
+            </ErrorBoundary>
+        );
+
+        // React 18 API, with a fallback for older UMD builds
+        if (ReactDOM.createRoot) {
+            ReactDOM.createRoot(rootEl).render(app);
+        } else {
+            ReactDOM.render(app, rootEl);
+        }
+    </script>
+</body>
+</html>
